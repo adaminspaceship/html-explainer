@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why HTML beats Markdown for AI artifacts</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://unpkg.com/rough-notation@0.5.1/lib/rough-notation.iife.js"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans:    ['Inter', 'system-ui', 'sans-serif'],
+            mono:    ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+            hand:    ['Caveat', 'cursive'],
+          },
+          colors: {
+            ink:     { DEFAULT: '#1A1A1A', soft: '#3A3A3A', mute: '#6B6B6B' },
+            cream:   { DEFAULT: '#FBF7F1', deep: '#F4EFE6', edge: '#E8E2D5' },
+            coral:   '#FF8B6B', butter: '#FFE889', plum: '#3B2F5C',
+            sky:     '#A8D5E2', blush: '#F4B5C8',
+          },
+          boxShadow: {
+            soft: '0 1px 2px rgba(20,14,4,0.04), 0 8px 24px rgba(20,14,4,0.04)',
+            lift: '0 2px 6px rgba(20,14,4,0.06), 0 16px 40px rgba(20,14,4,0.08)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html, body { background: #FBF7F1; }
+    body { font-family: 'Inter', system-ui, sans-serif; color: #1A1A1A; -webkit-font-smoothing: antialiased; }
+    .font-display { font-family: 'Instrument Serif', Georgia, serif; letter-spacing: -0.01em; }
+    .font-hand    { font-family: 'Caveat', cursive; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        radial-gradient(1200px 600px at 10% -10%, rgba(255,139,107,0.10), transparent 60%),
+        radial-gradient(900px 500px at 110% 10%, rgba(168,213,226,0.14), transparent 60%);
+    }
+    main { position: relative; z-index: 1; }
+
+    .mermaid { display: flex; justify-content: center; margin: 1rem 0; }
+    .mermaid svg { max-width: 100%; height: auto; }
+
+    pre.code {
+      background: #1A1A1A; color: #FBF7F1; border-radius: 14px;
+      padding: 1rem 1.25rem; overflow-x: auto; font-size: 0.86rem; line-height: 1.55;
+      box-shadow: 0 1px 2px rgba(20,14,4,0.04), 0 8px 24px rgba(20,14,4,0.04);
+    }
+
+    /* Explain-on-select widget */
+    #ex-menu     { position: fixed; z-index: 60; transform: translateX(-50%); }
+    #ex-popover  { position: fixed; z-index: 60; width: 380px; max-width: calc(100vw - 32px); }
+    .ex-pill {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      padding: 0.45rem 0.85rem;
+      background: #1A1A1A; color: #FBF7F1;
+      border-radius: 9999px;
+      font-size: 0.78rem; font-weight: 500;
+      box-shadow: 0 8px 24px rgba(20, 14, 4, 0.18);
+      cursor: pointer; border: none;
+      animation: ex-pop-up 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ex-pill:hover { background: #3B2F5C; }
+    .ex-pill .ex-star { color: #FFE889; font-size: 0.95rem; line-height: 1; }
+    @keyframes ex-pop-up {
+      from { opacity: 0; transform: translateY(6px) scale(0.92); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #ex-popover > div { animation: ex-pop-in 240ms cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: top left; }
+    @keyframes ex-pop-in {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="max-w-3xl mx-auto px-6 py-16">
+
+    <!-- Eyebrow -->
+    <div class="flex items-center gap-2 text-sm text-ink-mute mb-4">
+      <span class="font-hand text-xl text-coral">✦</span>
+      <span class="uppercase tracking-[0.18em] text-xs">An explainer</span>
+    </div>
+
+    <!-- Headline -->
+    <h1 class="font-display text-6xl md:text-7xl leading-[0.95] mb-4">
+      Why <em class="italic text-plum">HTML</em> beats Markdown<br/>for AI artifacts
+    </h1>
+    <p class="text-xl text-ink-soft leading-relaxed max-w-2xl">
+      A short field-note on what changes when Claude writes pages instead of paragraphs.
+    </p>
+
+    <!-- Divider -->
+    <div class="my-12 flex items-center gap-3 text-ink-mute">
+      <span class="font-hand text-3xl text-coral">~</span>
+      <span class="h-px flex-1 bg-cream-edge"></span>
+    </div>
+
+    <!-- TL;DR aside -->
+    <aside class="mb-14 p-6 rounded-2xl bg-white/60 backdrop-blur-sm shadow-soft border border-cream-edge">
+      <div class="flex items-start gap-3">
+        <span class="font-hand text-3xl text-coral leading-none mt-1">↳</span>
+        <div>
+          <div class="font-hand text-2xl text-plum mb-1">the gist</div>
+          <p class="text-ink-soft leading-relaxed">
+            Markdown was built for <em>reading</em>. HTML was built for
+            <span data-annotate="underline" data-color="#FF8B6B">staying in the loop</span>
+            — and the difference shows up the moment your answer needs more than a paragraph.
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Body 1 -->
+    <section class="mb-12">
+      <h2 class="font-display text-4xl mb-4">The hundred-line problem</h2>
+      <p class="text-lg leading-[1.75] text-ink-soft mb-4">
+        Markdown is wonderful for chat-sized answers. Past a hundred lines, though, it collapses.
+        You start scrolling, lose the thread, and your eyes drift to the next bold heading hoping
+        to be rescued. The information is technically there.
+        <span data-annotate="circle" data-color="#FF8B6B">You're just not reading it.</span>
+      </p>
+      <p class="text-lg leading-[1.75] text-ink-soft">
+        HTML buys you a second axis. Side-by-side comparison. Diagrams that move. Tabs you can
+        flip between. A
+        <span data-annotate="highlight" data-color="#FFE889">tiny interactive thing</span>
+        that lets you feel the idea instead of read about it.
+      </p>
+    </section>
+
+    <!-- Diagram -->
+    <figure class="my-14">
+      <pre class="mermaid">
+flowchart LR
+  A([prompt]) --> B[Claude]
+  B --> C{output<br/>shape?}
+  C -->|short| D([markdown])
+  C -->|dense / visual / interactive| E([html artifact])
+  E --> F([open in browser])
+  F --> G([tweak &amp; iterate])
+  G --> A
+      </pre>
+      <figcaption class="text-center font-hand text-xl text-ink-mute mt-3">
+        the loop gets shorter when the artifact is in front of you
+      </figcaption>
+    </figure>
+
+    <!-- Comparison -->
+    <h2 class="font-display text-4xl mb-6">A small comparison</h2>
+    <section class="grid md:grid-cols-2 gap-6 mb-14">
+      <div class="p-6 rounded-2xl bg-white border border-cream-edge shadow-soft">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display text-2xl">Markdown</h3>
+          <span class="font-hand text-coral text-lg">the default</span>
+        </div>
+        <ul class="text-sm space-y-2 text-ink-soft">
+          <li class="flex gap-2"><span class="text-coral mt-0.5">+</span> instantly readable in chat</li>
+          <li class="flex gap-2"><span class="text-coral mt-0.5">+</span> trivially streamable</li>
+          <li class="flex gap-2"><span class="text-ink-mute mt-0.5">−</span> falls apart past ~100 lines</li>
+          <li class="flex gap-2"><span class="text-ink-mute mt-0.5">−</span> no diagrams, no interactivity</li>
+          <li class="flex gap-2"><span class="text-ink-mute mt-0.5">−</span> all text, no shape</li>
+        </ul>
+      </div>
+      <div class="p-6 rounded-2xl bg-white border border-cream-edge shadow-soft relative">
+        <span class="absolute -top-3 left-6 font-hand text-coral text-xl bg-cream px-2">try this for dense stuff</span>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display text-2xl">HTML</h3>
+          <span class="font-hand text-plum text-lg">the upgrade</span>
+        </div>
+        <ul class="text-sm space-y-2 text-ink-soft">
+          <li class="flex gap-2"><span class="text-coral mt-0.5">+</span> tables, diagrams, mockups</li>
+          <li class="flex gap-2"><span class="text-coral mt-0.5">+</span> interactive controls</li>
+          <li class="flex gap-2"><span class="text-coral mt-0.5">+</span> one file, easy to share</li>
+          <li class="flex gap-2"><span class="text-coral mt-0.5">+</span> a second axis for layout</li>
+          <li class="flex gap-2"><span class="text-ink-mute mt-0.5">−</span> overkill for short answers</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Alpine tabs demo -->
+    <h2 class="font-display text-4xl mb-4">Same idea, two skins</h2>
+    <p class="text-lg leading-[1.75] text-ink-soft mb-5">
+      Below is the kind of toggle you can't do in Markdown. Switch between the two flavors.
+    </p>
+
+    <div x-data="{ tab: 'md' }" class="space-y-3 mb-14">
+      <div class="inline-flex gap-1 bg-cream-deep p-1 rounded-full">
+        <button class="px-4 py-1.5 rounded-full text-sm transition" :class="tab==='md' ? 'bg-white shadow-soft' : 'text-ink-mute'" @click="tab='md'">Markdown</button>
+        <button class="px-4 py-1.5 rounded-full text-sm transition" :class="tab==='html' ? 'bg-white shadow-soft' : 'text-ink-mute'" @click="tab='html'">HTML</button>
+      </div>
+
+      <pre x-show="tab==='md'" class="code"><code># Three caching strategies
+
+1. **Cache-aside** — app reads from cache, falls back to db.
+2. **Write-through** — app writes to cache, cache writes to db.
+3. **Write-behind** — app writes to cache, db is updated later.
+
+| strategy      | reads | writes | risk          |
+|---------------|-------|--------|---------------|
+| cache-aside   | fast  | slow   | stale reads   |
+| write-through | fast  | slow   | latency       |
+| write-behind  | fast  | fast   | data loss     |</code></pre>
+
+      <pre x-show="tab==='html'" class="code"><code>&lt;section class="grid md:grid-cols-3 gap-6"&gt;
+  &lt;article class="p-6 rounded-2xl bg-white shadow-soft"&gt;
+    &lt;h3 class="font-display text-2xl"&gt;Cache-aside&lt;/h3&gt;
+    &lt;pre class="mermaid"&gt;
+      flowchart LR
+        App --&gt; Cache --&gt; DB
+    &lt;/pre&gt;
+    &lt;p&gt;App reads from cache, falls back to db.&lt;/p&gt;
+  &lt;/article&gt;
+  &lt;!-- + two more, each with its own little diagram --&gt;
+&lt;/section&gt;</code></pre>
+    </div>
+
+    <!-- Divider -->
+    <div class="my-12 flex items-center gap-3 text-ink-mute">
+      <span class="font-hand text-3xl text-coral">~</span>
+      <span class="h-px flex-1 bg-cream-edge"></span>
+    </div>
+
+    <!-- Closing -->
+    <section class="mb-8">
+      <h2 class="font-display text-4xl mb-4">When to reach for it</h2>
+      <p class="text-lg leading-[1.75] text-ink-soft">
+        Use HTML the moment the answer wants
+        <span data-annotate="underline" data-color="#FF8B6B">a second dimension</span> —
+        comparison, diagram, mockup, interactivity. Use Markdown for everything else.
+        The skill knows the difference.
+      </p>
+    </section>
+
+    <p class="font-hand text-2xl text-coral text-center mt-16">— fin —</p>
+
+  </main>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        fontFamily: 'Inter, sans-serif',
+        background: '#FBF7F1',
+        primaryColor: '#FFE889',
+        primaryTextColor: '#1A1A1A',
+        primaryBorderColor: '#1A1A1A',
+        lineColor: '#1A1A1A',
+        secondaryColor: '#A8D5E2',
+        tertiaryColor: '#F4B5C8',
+        edgeLabelBackground: '#FBF7F1',
+      },
+      flowchart: { curve: 'basis', padding: 14 },
+    });
+    lucide.createIcons();
+
+    document.querySelectorAll('[data-annotate]').forEach((el, i) => {
+      const type = el.dataset.annotate;
+      const color = el.dataset.color || '#FF8B6B';
+      const ann = RoughNotation.annotate(el, {
+        type,
+        color,
+        animationDuration: 900,
+        padding: type === 'highlight' ? 2 : 6,
+        strokeWidth: type === 'highlight' ? 14 : 2,
+        iterations: 2,
+      });
+      setTimeout(() => ann.show(), 500 + i * 240);
+    });
+  </script>
+
+  <!-- ===== Explain-on-select widget (highlight any text → ✦ Explain) ===== -->
+  <div id="ex-menu" class="hidden">
+    <button id="ex-explain-btn" class="ex-pill" type="button">
+      <span class="ex-star">✦</span>
+      <span>Explain</span>
+    </button>
+  </div>
+
+  <div id="ex-popover" class="hidden">
+    <div class="bg-white rounded-2xl border border-cream-edge p-5 shadow-lift">
+      <div class="flex items-start gap-3">
+        <span class="font-hand text-2xl text-coral leading-none mt-0.5">↳</span>
+        <div class="flex-1 min-w-0">
+          <div id="ex-quote" class="text-xs text-ink-mute italic mb-2 truncate"></div>
+          <div id="ex-body" class="text-sm leading-relaxed text-ink-soft whitespace-pre-wrap"></div>
+        </div>
+        <button id="ex-close" class="text-ink-mute hover:text-ink text-xl leading-none -mt-1" aria-label="close" type="button">×</button>
+      </div>
+      <div class="mt-3 pt-3 border-t border-cream-edge flex justify-between items-center">
+        <button id="ex-reset" class="text-[10px] text-ink-mute hover:text-ink uppercase tracking-wider" type="button">⚙ reset key</button>
+        <span id="ex-model" class="font-hand text-coral text-sm"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const KEY = 'html-explain-api-key';
+    const MODEL = 'gpt-5.4-mini';
+    const menu     = document.getElementById('ex-menu');
+    const btn      = document.getElementById('ex-explain-btn');
+    const pop      = document.getElementById('ex-popover');
+    const quote    = document.getElementById('ex-quote');
+    const body     = document.getElementById('ex-body');
+    const close    = document.getElementById('ex-close');
+    const reset    = document.getElementById('ex-reset');
+    const modelLbl = document.getElementById('ex-model');
+    let lastText = '';
+    let lastCtx  = { docTitle: '', docSubtitle: '', sectionHeading: '', paragraph: '' };
+    let lastRect = null;
+
+    const updateModelLabel = () => {
+      modelLbl.textContent = localStorage.getItem(KEY) ? MODEL : 'no key set';
+    };
+    updateModelLabel();
+
+    const getKey = () => {
+      let k = localStorage.getItem(KEY);
+      if (!k) {
+        k = prompt(
+          'Paste your OpenAI API key.\n\n' +
+          'Stored only in this browser\'s localStorage. Only sent to api.openai.com.'
+        );
+        if (k) { localStorage.setItem(KEY, k.trim()); updateModelLabel(); }
+      }
+      return k && k.trim();
+    };
+
+    const hideMenu = () => menu.classList.add('hidden');
+    const hidePop  = () => pop.classList.add('hidden');
+    const inWidget = (n) => n && (menu.contains(n) || pop.contains(n));
+    const inDiagram = (n) => {
+      if (!n) return false;
+      const el = n.nodeType === 3 ? n.parentElement : n;
+      return el && el.closest('.mermaid, #drawflow, svg, canvas, input, textarea, [contenteditable]');
+    };
+    const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const clip = (s, n) => s && s.length > n ? s.slice(0, n) + '…' : (s || '');
+
+    const gatherContext = (sel) => {
+      const out = { docTitle: '', docSubtitle: '', sectionHeading: '', paragraph: '' };
+      try {
+        const anchor = sel.anchorNode;
+        const node = anchor && (anchor.nodeType === 3 ? anchor.parentElement : anchor);
+        if (!node) return out;
+
+        const h1 = document.querySelector('main h1') || document.querySelector('h1');
+        out.docTitle = clip((h1 && h1.innerText || document.title || '').trim(), 200);
+        if (h1) {
+          let n = h1.nextElementSibling;
+          while (n && !/^P$/.test(n.tagName)) n = n.nextElementSibling;
+          if (n) out.docSubtitle = clip(n.innerText.trim(), 400);
+        }
+
+        let cursor = node, found = '';
+        while (cursor && cursor !== document.body && !found) {
+          let s = cursor.previousElementSibling;
+          while (s && !found) {
+            if (/^H[1-4]$/.test(s.tagName)) { found = s.innerText.trim(); break; }
+            const h = s.querySelector && s.querySelector('h1, h2, h3, h4');
+            if (h) { found = h.innerText.trim(); break; }
+            s = s.previousElementSibling;
+          }
+          cursor = cursor.parentElement;
+        }
+        out.sectionHeading = clip(found, 200);
+
+        const block = node.closest && node.closest('p, li, h1, h2, h3, h4, blockquote, aside, figcaption, td, th');
+        out.paragraph = clip((block ? block.innerText : '').trim(), 800);
+      } catch (_) {}
+      return out;
+    };
+
+    const buildPrompt = (text, ctx) =>
+`You are explaining a highlighted phrase from a document the reader is currently reading. Use the full context below to make the explanation grounded and specific — not generic.
+
+DOCUMENT
+Title: ${ctx.docTitle || '(untitled)'}
+Subtitle: ${ctx.docSubtitle || '(none)'}
+
+CURRENT SECTION
+${ctx.sectionHeading || '(no nearby heading)'}
+
+PARAGRAPH WHERE THE PHRASE APPEARS
+${ctx.paragraph || '(no surrounding paragraph captured)'}
+
+PHRASE TO EXPLAIN
+"${text}"
+
+INSTRUCTIONS
+Explain the phrase in 2-4 short sentences. Plain prose, no markdown, no preamble. If it's jargon, define it; if it's a concept, explain what it does and why it matters. Tie the explanation to how the phrase is being used in this specific document — don't give a generic dictionary answer. Match the document's tone (warm/editorial if it reads that way; technical if it reads that way).`;
+
+    document.addEventListener('mouseup', (e) => {
+      if (inWidget(e.target)) return;
+      setTimeout(() => {
+        const sel = window.getSelection();
+        const text = sel && sel.toString().trim();
+        if (!text || text.length < 2 || inDiagram(sel.anchorNode)) { hideMenu(); return; }
+        lastText = text;
+        lastCtx = gatherContext(sel);
+        const rect = sel.getRangeAt(0).getBoundingClientRect();
+        lastRect = rect;
+        menu.style.top  = (rect.top - 44) + 'px';
+        menu.style.left = (rect.left + rect.width / 2) + 'px';
+        menu.classList.remove('hidden');
+      }, 10);
+    });
+
+    document.addEventListener('mousedown', (e) => { if (!inWidget(e.target)) hideMenu(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideMenu(); hidePop(); } });
+    window.addEventListener('scroll', hideMenu, { passive: true });
+    window.addEventListener('resize', () => { hideMenu(); hidePop(); });
+
+    close.addEventListener('click', hidePop);
+    reset.addEventListener('click', () => {
+      if (confirm('Clear stored API key? You\'ll be asked for a new one next time.')) {
+        localStorage.removeItem(KEY); updateModelLabel(); hidePop();
+      }
+    });
+
+    btn.addEventListener('click', async () => {
+      const key = getKey();
+      if (!key) return;
+      hideMenu();
+
+      quote.textContent = lastText.length > 140 ? lastText.slice(0, 140) + '…' : lastText;
+      body.innerHTML = '<span class="opacity-60">thinking…</span>';
+      pop.classList.remove('hidden');
+
+      const r = lastRect || { top: 100, bottom: 100, left: 100 };
+      const W = 380, H = 220;
+      let left = r.left, top = r.bottom + 8;
+      if (left + W > window.innerWidth - 16) left = window.innerWidth - W - 16;
+      if (left < 16) left = 16;
+      if (top + H > window.innerHeight - 16) top = Math.max(16, r.top - H - 8);
+      pop.style.top = top + 'px';
+      pop.style.left = left + 'px';
+
+      try {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + key,
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            max_completion_tokens: 400,
+            stream: true,
+            messages: [{ role: 'user', content: buildPrompt(lastText, lastCtx) }],
+          }),
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          body.innerHTML = '<span style="color:#E5705B">' +
+            (res.status === 401 ? 'Invalid API key — click ⚙ reset.' : 'Error: ' + esc(errText.slice(0, 240))) + '</span>';
+          return;
+        }
+
+        body.textContent = '';
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        outer: while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop() || '';
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            const data = line.slice(6).trim();
+            if (data === '[DONE]') break outer;
+            try {
+              const ev = JSON.parse(data);
+              const delta = ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content;
+              if (delta) body.textContent += delta;
+            } catch (_) {}
+          }
+        }
+      } catch (e) {
+        body.innerHTML = '<span style="color:#E5705B">Network error: ' + esc(e.message) + '</span>';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -156,25 +156,30 @@ Good prompt examples:
 
 Bad prompts: *"AI explaining things"*, *"data flowing"*, *"complex concept"* — too abstract, will produce generic slop.
 
-## Lottie animation (default: 1 per artifact)
+## Lottie animation (default: 1 per artifact — only if topic-relevant)
 
-**Every artifact should include a Lottie animation.** Not optional, not "sparingly" — a default part of the composition, like the headline or the TL;DR. The runtime preloads the `<lottie-player>` web component so there is no setup overhead. Treat picking one as a step of generation, not an afterthought.
+**Aim for 1 Lottie per artifact**, but the bar is **topic relevance**, not just "a verified URL." A generic "developer at laptop" animation on a DuckDB explainer is worse than no animation. The reader should glance at the Lottie and feel "ah, that *is* about the topic." If a fitting one can't be verified, skip and say so — don't fill the slot with filler.
 
-**Required selection workflow** — perform this BEFORE writing the body, alongside picking baked illustrations:
+### Selection workflow
 
-1. Decide the **anchor concept** the Lottie will sit beside — usually the topic itself (e.g. "duck" for DuckDB, "rocket" for a launch checklist, "binders" for filing) or a metaphor in the article (e.g. "paperplane" for sending, "stopwatch" for performance).
-2. **Find one** via one of:
-   - `WebSearch` for `free <concept> lottie animation lottiefiles lf20 json`
-   - `Bash` curl-test a handful of candidate `https://assets*.lottiefiles.com/packages/lf20_*.json` URLs you find in results
-3. **Verify before embedding** — `curl -s -o /dev/null -w "%{http_code}" --max-time 4 <url>` must return `200`. Read the `nm` (name) field of the JSON to confirm it's roughly what you expect. A broken `<lottie-player>` is worse than no Lottie.
-4. **Embed** with the pattern below.
+Perform this BEFORE writing the body, alongside picking baked illustrations:
 
-**Only skip the Lottie if**:
-- All candidate URLs you tested failed verification, AND a second search produced nothing
-- The topic is hostile to motion (a sensitive memorial, a deeply technical errata page)
-- The artifact already has 3+ heavy visual elements on the same screen and adding motion would feel busy
+1. **Name the anchor noun** — the literal subject of the artifact, or its central metaphor. For DuckDB → "duck." For React Fiber → "linked list" or "thread." For OAuth → "passport" or "handshake." Write it down before searching.
+2. **Search**:
+   - `WebSearch` for `free <anchor noun> lottie animation lottiefiles lf20 json`
+   - If that fails, search GitHub for sample lottie JSON URLs with the noun in their filename / path
+3. **Curl-verify before embedding** — every candidate URL must:
+   - Return HTTP `200` on `curl -s -o /dev/null -w "%{http_code}" --max-time 4 <url>`
+   - Have an `nm` field in the JSON that **plausibly matches your anchor noun** (`nm` is the animation's internal name — read it with `python3 -c "import sys,json; print(json.load(sys.stdin)['nm'])" < <(curl -s <url>)`)
+4. **Embed** with the small-size pattern below.
 
-When you skip, **say so in your reply** — "couldn't find a fitting free Lottie for X; skipped." Don't quietly omit it.
+### Hard rules
+
+- **No filler.** If no URL passes both the 200 check AND the anchor-noun-match check, **skip the Lottie**. Don't substitute a generic "loading" or "developer" animation.
+- **No hero usage.** Lotties sit *beside* a section, not above the headline. The baked illustration is the hero slot.
+- **Small.** Default 160px square. Hard ceiling 200px. They're punctuation, not centerpieces.
+- **One per artifact.** Two competes for attention; three is busy.
+- **Cute is fine** (a swimming duck, a bouncing rocket, a tipping coffee cup) — but cute and **relevant**. Cute and generic is still filler.
 
 ### Embed pattern
 
@@ -184,24 +189,15 @@ When you skip, **say so in your reply** — "couldn't find a fitting free Lottie
     src="https://assets*.lottiefiles.com/packages/lf20_<id>.json"
     background="transparent"
     speed="1"
-    style="width: 240px; height: 240px;"
+    style="width: 160px; height: 160px;"
     loop autoplay>
   </lottie-player>
 </div>
 ```
 
-Place it near the section it relates to (just before/after a body section, or in the closing flourish above "fin"). **Never** use it as the page hero — that's the baked illustration's job.
+### When you skip, name it
 
-### Known-good URLs (verified working)
-
-Use these as fallbacks when search is slow or for matching common needs. Confirm with curl before embedding (CDNs do rotate):
-
-- `https://assets1.lottiefiles.com/packages/lf20_x62chJ.json` — Paperplane
-- `https://assets10.lottiefiles.com/packages/lf20_iv4dsx3q.json` — programming (laptop / developer)
-- `https://assets3.lottiefiles.com/packages/lf20_szlepvdh.json` — Loading hand
-- `https://assets10.lottiefiles.com/packages/lf20_jbrw3hcz.json` — Successful (checkmark)
-
-For topic-specific picks (duck, database, rocket, etc.), always search fresh first — a topic-fitting Lottie beats a generic fallback.
+In your end-of-turn reply add a short line: *"couldn't verify a fitting Lottie for &lt;anchor noun&gt;; skipped."* The user explicitly asked for honesty about this — silently omitting reads as forgetting.
 
 ## Type ramp
 

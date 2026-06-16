@@ -20,6 +20,7 @@ Every generated artifact ships with:
 - **rough-notation** hand-drawn underlines, circles, highlights on prose
 - **Alpine.js** for tabs / toggles / copy buttons without a build step
 - **Lucide** icons
+- **Lottie** animations (`<lottie-player>`) — embed free animations from lottiefiles.com sparingly
 - **Drawflow** (optional) for React Flow–style interactive node graphs
 - **Highlight-to-Explain widget**: select any text → ✦ Explain → an LLM streams an inline, context-aware explanation into a popover anchored to your selection
 
@@ -57,11 +58,12 @@ Every artifact has it built in. The flow:
 
 ### Configuration
 
-- **Provider**: OpenAI Chat Completions (browser-direct, `Authorization: Bearer …`)
-- **Model**: `gpt-5.4-mini` (single `MODEL` constant at the top of the widget script in `base.html` — change to swap)
-- **API key**: prompted once on first click; stored only in your browser's `localStorage` under `html-explainer-api-key`. Sent only to `api.openai.com`. Popover has a `⚙ reset key` button.
+- **Provider**: Google Gemini API (browser-direct, `streamGenerateContent?alt=sse`)
+- **Text model** (selection explanation): `gemini-3.1-flash-lite`
+- **Image model** (baked illustrations): `gemini-3.1-flash-image`
+- **API key**: a single Gemini API key (`AIza…`) handles both. Prompted once on first interaction; stored only in your browser's `localStorage` under `html-explain-gemini-key`. Sent only to `generativelanguage.googleapis.com`. Get one free at https://aistudio.google.com/apikey. The popover has a `⚙ reset key` button.
 
-To switch to a different model, edit the `MODEL` constant in `base.html`. Other OpenAI models work as-is.
+To swap models, edit the `TEXT_MODEL` / `IMAGE_MODEL` constants at the top of the widget script in `base.html`.
 
 ## What's in the box
 
@@ -82,7 +84,7 @@ html-explainer/
 - **Fonts**: change the Google Fonts URL + the `fontFamily` map
 - **Background gradient**: the `body::before` rule (paper-grain coral + sky radials)
 - **Mermaid theme**: the `mermaid.initialize` call at the bottom of `<body>`
-- **Widget model**: `const MODEL = 'gpt-5.4-mini'` near the top of the widget script
+- **Widget models**: `const TEXT_MODEL = 'gemini-3.1-flash-lite'` and `const IMAGE_MODEL = 'gemini-3.1-flash-image'` at the top of the widget script
 
 All future artifacts inherit your changes automatically (they copy from `base.html`).
 

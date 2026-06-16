@@ -105,20 +105,21 @@ If a specific artifact needs them, add via Edit to the existing `<head>`:
 
 ## Explain-on-select widget (included by default)
 
-Every artifact ships with an interactive widget: the reader **highlights any text** → a small `✦ Explain` pill appears next to the selection → click → `gpt-5.4-mini` streams an inline explanation into a popover anchored below the selection.
+Every artifact ships with an interactive widget: the reader **highlights any text** → a small `✦ Explain` pill appears next to the selection → click → `gemini-3.1-flash-lite` streams an inline explanation into a popover anchored below the selection.
 
-- Calls OpenAI Chat Completions API directly from the browser (`Authorization: Bearer <key>`)
-- Model: `gpt-5.4-mini` (single constant at the top of the widget script — change to swap models)
-- API key prompted once on first click; stored in `localStorage` under `html-explain-api-key`; popover has a `⚙ reset key` button
+- Calls Google's Gemini API directly from the browser (`streamGenerateContent?alt=sse`)
+- Text model: `gemini-3.1-flash-lite` (single `TEXT_MODEL` constant at the top of the widget script — change to swap models)
+- API key (Gemini, starts with `AIza…`) prompted once on first click; stored in `localStorage` under `html-explain-gemini-key`; popover has a `⚙ reset key` button. Same key is reused by the image baker.
+- Free key: https://aistudio.google.com/apikey
 - **Rich context** sent to the model: document title, subtitle, nearest section heading, AND the containing paragraph — not just the immediate sentence. This is what makes explanations grounded in the actual document.
 - Selections inside `.mermaid`, `svg`, `canvas`, inputs/textareas are skipped to avoid garbage prompts
 - ESC / click-outside / × dismisses; popover position is viewport-clamped
 
 **Do not strip this widget when generating new artifacts.** It is part of the default reading experience. The HTML markup lives at the bottom of `<body>` (`#ex-menu`, `#ex-popover`), the CSS lives in the main `<style>` block, and the JS is an IIFE in its own `<script>` tag. Copy all three together from `base.html`.
 
-## Illustrations (baked images via gpt-image-2)
+## Illustrations (baked images via gemini-3.1-flash-image)
 
-The runtime ships an image generator: drop a `<figure class="ex-img">` with a `data-prompt`, and after page load the script calls OpenAI's `gpt-image-2` (with the same key the explain widget already holds) and slots the result into the frame. The reader sees a "drawing…" placeholder until it arrives.
+The runtime ships an image generator: drop a `<figure class="ex-img">` with a `data-prompt`, and after page load the script calls Google's `gemini-3.1-flash-image` (using the same Gemini key the explain widget holds) and slots the result into the frame. The reader sees a "drawing…" placeholder until it arrives.
 
 **Use illustrations the way an article would** — sometimes informative (the actual thing being explained, a process), sometimes light decoration tying to nearby context. **Never AI-bloat** with random images for the sake of it. Cap: **1-3 per artifact**, max.
 
@@ -146,6 +147,38 @@ Good prompt examples:
 - *"A paper airplane mid-flight over a winding dotted line, dropping tiny envelopes at three stops along the path."*
 
 Bad prompts: *"AI explaining things"*, *"data flowing"*, *"complex concept"* — too abstract, will produce generic slop.
+
+## Lottie animations (sparingly)
+
+The runtime preloads the `<lottie-player>` web component. Drop one in for **a small visual flourish** — a loading spinner, a checkmark, a paper plane, an arrow guiding the eye — never as a centerpiece. **Cap: 1 per artifact.** They're cheap to load but expensive to overuse.
+
+Pattern:
+
+```html
+<div class="my-8 flex justify-center">
+  <lottie-player
+    src="https://lottie.host/<id>/<name>.json"
+    background="transparent"
+    speed="1"
+    style="width: 220px; height: 220px;"
+    loop autoplay>
+  </lottie-player>
+</div>
+```
+
+### Finding a Lottie
+
+When generating an artifact, search [lottiefiles.com](https://lottiefiles.com/free-animations) for a fitting **free** animation (filter: "free"). Open it, click **Download / Lottie JSON** → copy the public `https://lottie.host/...` URL. Embed that URL in `src`.
+
+If you cannot reach the web at generation time, **skip the Lottie** — do not embed an URL you didn't verify. A broken `<lottie-player>` is worse than no Lottie.
+
+### When to use vs. when to skip
+
+- ✓ Good: a small process animation showing "data flowing through a pipeline" beside a Mermaid diagram
+- ✓ Good: a check-mark Lottie next to a "you're done!" closing section
+- ✗ Skip: as a hero (use a baked illustration via gemini-3.1-flash-image instead)
+- ✗ Skip: if it'd compete visually with an existing diagram or illustration on the same screen
+- ✗ Skip: anywhere reduced motion would be friendlier (consider `prefers-reduced-motion`)
 
 ## Type ramp
 

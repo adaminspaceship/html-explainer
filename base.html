@@ -25,6 +25,9 @@
   <!-- Icons -->
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 
+  <!-- Lottie animations (use sparingly, like illustrations) -->
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@2.0.12/dist/lottie-player.js"></script>
+
   <!-- Optional: Drawflow (React Flow–style interactive nodes). Uncomment when needed. -->
   <!--
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jerosoler/Drawflow/dist/drawflow.min.css" />
@@ -245,38 +248,42 @@
     }, { passive: true });
 
     // Bake illustrations: every <div class="ex-img-frame" data-prompt="…"></div> gets a generated image
-    // after the page loads, sequentially, using the same OpenAI key the explain-on-select widget uses.
+    // after the page loads, sequentially, using the same Gemini key the explain-on-select widget uses.
     async function __bakeImages() {
-      const key = localStorage.getItem('html-explain-api-key');
+      const key = localStorage.getItem('html-explain-gemini-key');
       if (!key) return;
-      const STYLE_SUFFIX = ' Style: whimsical hand-drawn editorial illustration, ink line art on warm cream paper (#FBF7F1), with soft coral (#FF8B6B), butter yellow (#FFE889), and sky blue (#A8D5E2) accents. New Yorker editorial cartoon feel — friendly, slightly silly, hand-drawn imperfect lines, generous whitespace. No text, no letters, no words anywhere in the image.';
+      const IMAGE_MODEL = 'gemini-3.1-flash-image';
+      const STYLE_SUFFIX = ' Style: whimsical hand-drawn editorial illustration, ink line art on warm cream paper (#FBF7F1), with soft coral (#FF8B6B), butter yellow (#FFE889), and sky blue (#A8D5E2) accents. New Yorker editorial cartoon feel — friendly, slightly silly, hand-drawn imperfect lines, generous whitespace. Wide composition (16:10). No text, no letters, no words anywhere in the image.';
       const frames = Array.from(document.querySelectorAll('.ex-img-frame[data-prompt]'));
       for (const frame of frames) {
         if (frame.querySelector('img')) continue;
         const prompt = (frame.dataset.prompt || '').trim();
         if (!prompt) continue;
         try {
-          const res = await fetch('https://api.openai.com/v1/images/generations', {
+          const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + IMAGE_MODEL +
+                      ':generateContent?key=' + encodeURIComponent(key);
+          const res = await fetch(url, {
             method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              model: 'gpt-image-2',
-              prompt: prompt + STYLE_SUFFIX,
-              size: '1536x1024',
-              n: 1,
+              contents: [{ role: 'user', parts: [{ text: prompt + STYLE_SUFFIX }] }],
+              generationConfig: { responseModalities: ['IMAGE'] },
             }),
           });
           if (!res.ok) {
             const t = await res.text();
             frame.innerHTML = '<span style="color:#E5705B;font-family:Caveat,cursive;font-size:1.1rem">image failed (' + res.status + ')</span>';
-            console.warn('ex-img failed:', t.slice(0, 300));
+            console.warn('ex-img failed:', t.slice(0, 400));
             continue;
           }
           const data = await res.json();
-          const b64 = data && data.data && data.data[0] && data.data[0].b64_json;
+          const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+          const inline = parts && parts.find(p => p && p.inlineData && p.inlineData.data);
+          const b64 = inline && inline.inlineData.data;
+          const mime = (inline && inline.inlineData.mimeType) || 'image/png';
           if (!b64) { frame.innerHTML = '<span style="color:#E5705B">no image returned</span>'; continue; }
           const img = document.createElement('img');
-          img.src = 'data:image/png;base64,' + b64;
+          img.src = 'data:' + mime + ';base64,' + b64;
           img.alt = '';
           img.loading = 'lazy';
           frame.innerHTML = '';
@@ -319,7 +326,9 @@
 
   <script>
   (() => {
-    const KEY = 'html-explain-api-key';
+    const KEY = 'html-explain-gemini-key';
+    const TEXT_MODEL  = 'gemini-3.1-flash-lite';
+    const IMAGE_MODEL = 'gemini-3.1-flash-image';
     const menu     = document.getElementById('ex-menu');
     const btn      = document.getElementById('ex-explain-btn');
     const pop      = document.getElementById('ex-popover');
@@ -390,9 +399,8 @@ PHRASE TO EXPLAIN
 INSTRUCTIONS
 Explain the phrase in 2-4 short sentences. Plain prose, no markdown, no preamble. If it's jargon, define it; if it's a concept, explain what it does and why it matters. Tie the explanation to how the phrase is being used in this specific document — don't give a generic dictionary answer. Match the document's tone (warm/editorial if it reads that way; technical if it reads that way).`;
 
-    const MODEL = 'gpt-5.4-mini';
     const updateModelLabel = () => {
-      modelLbl.textContent = localStorage.getItem(KEY) ? MODEL : 'no key set';
+      modelLbl.textContent = localStorage.getItem(KEY) ? TEXT_MODEL : 'no key set';
     };
     updateModelLabel();
 
@@ -400,8 +408,9 @@ Explain the phrase in 2-4 short sentences. Plain prose, no markdown, no preamble
       let k = localStorage.getItem(KEY);
       if (!k) {
         k = prompt(
-          'Paste your OpenAI API key.\n\n' +
-          'Stored only in this browser\'s localStorage. Only sent to api.openai.com.'
+          'Paste your Google Gemini API key (starts with AIza…).\n\n' +
+          'Get one free at https://aistudio.google.com/apikey\n\n' +
+          'Stored only in this browser\'s localStorage. Only sent to generativelanguage.googleapis.com.'
         );
         if (k) { localStorage.setItem(KEY, k.trim()); updateModelLabel(); }
       }
@@ -466,24 +475,21 @@ Explain the phrase in 2-4 short sentences. Plain prose, no markdown, no preamble
       pop.style.left = left + 'px';
 
       try {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + TEXT_MODEL +
+                    ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(key);
+        const res = await fetch(url, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + key,
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            model: MODEL,
-            max_completion_tokens: 400,
-            stream: true,
-            messages: [{ role: 'user', content: buildPrompt(lastText, lastCtx) }],
+            contents: [{ role: 'user', parts: [{ text: buildPrompt(lastText, lastCtx) }] }],
+            generationConfig: { maxOutputTokens: 400, temperature: 0.6 },
           }),
         });
 
         if (!res.ok) {
           const errText = await res.text();
           body.innerHTML = '<span style="color:#E5705B">' +
-            (res.status === 401 ? 'Invalid API key — click ⚙ reset.' : 'Error: ' + esc(errText.slice(0, 240))) + '</span>';
+            (res.status === 401 || res.status === 403 ? 'Invalid API key — click ⚙ reset.' : 'Error: ' + esc(errText.slice(0, 240))) + '</span>';
           return;
         }
 
@@ -491,7 +497,7 @@ Explain the phrase in 2-4 short sentences. Plain prose, no markdown, no preamble
         const reader = res.body.getReader();
         const dec = new TextDecoder();
         let buf = '';
-        outer: while (true) {
+        while (true) {
           const { value, done } = await reader.read();
           if (done) break;
           buf += dec.decode(value, { stream: true });
@@ -500,11 +506,13 @@ Explain the phrase in 2-4 short sentences. Plain prose, no markdown, no preamble
           for (const line of lines) {
             if (!line.startsWith('data: ')) continue;
             const data = line.slice(6).trim();
-            if (data === '[DONE]') break outer;
+            if (!data) continue;
             try {
               const ev = JSON.parse(data);
-              const delta = ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content;
-              if (delta) body.textContent += delta;
+              const parts = ev && ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts;
+              if (parts) {
+                for (const p of parts) if (p && p.text) body.textContent += p.text;
+              }
             } catch (_) {}
           }
         }

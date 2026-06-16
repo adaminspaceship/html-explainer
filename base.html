@@ -87,6 +87,33 @@
     .mermaid { display: flex; justify-content: center; margin: 1rem 0; }
     .mermaid svg { max-width: 100%; height: auto; }
 
+    /* rough-notation: blend overlays with text (multiply darkens the underlying glyphs instead of covering them) */
+    svg.rough-annotation { mix-blend-mode: multiply; pointer-events: none; }
+
+    /* Baked illustrations (gpt-image-2 generated at page load) */
+    .ex-img { margin: 2.5rem 0; display: flex; flex-direction: column; align-items: center; }
+    .ex-img-frame {
+      width: 100%; aspect-ratio: 16 / 10;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #F4EFE6, #FBF7F1);
+      border: 1px dashed #E8E2D5;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; position: relative;
+      box-shadow: 0 1px 2px rgba(20,14,4,0.04), 0 8px 24px rgba(20,14,4,0.04);
+    }
+    .ex-img-frame:not(:has(img))::after {
+      content: "drawing…";
+      font-family: 'Caveat', cursive; color: #6B6B6B; font-size: 1.6rem;
+      animation: ex-img-pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes ex-img-pulse { 0%,100% { opacity: 0.4 } 50% { opacity: 0.9 } }
+    .ex-img img { width: 100%; height: 100%; object-fit: cover; display: block; animation: ex-img-fade 600ms ease-out; }
+    @keyframes ex-img-fade { from { opacity: 0; transform: scale(0.98) } to { opacity: 1; transform: scale(1) } }
+    .ex-img figcaption {
+      margin-top: 0.6rem;
+      font-family: 'Caveat', cursive; color: #6B6B6B; font-size: 1.15rem;
+    }
+
     /* Code blocks with a little personality */
     pre.code {
       background: #1A1A1A; color: #FBF7F1; border-radius: 14px;
@@ -190,20 +217,79 @@
     });
     lucide.createIcons();
 
-    // rough-notation: animate any [data-annotate] elements after a short delay
+    // rough-notation: wait for web fonts to load so bounding boxes are correct,
+    // and use multiline:true so wrapped text gets the right rect.
+    const __annotations = [];
     document.querySelectorAll('[data-annotate]').forEach((el, i) => {
       const type = el.dataset.annotate; // underline | circle | highlight | box | strike-through | crossed-off | bracket
       const color = el.dataset.color || '#FF8B6B';
       const ann = RoughNotation.annotate(el, {
         type,
         color,
+        multiline: true,
         animationDuration: 900,
         padding: type === 'highlight' ? 2 : 6,
         strokeWidth: type === 'highlight' ? 14 : 2,
-        iterations: 2,
+        iterations: type === 'highlight' ? 1 : 2,
       });
-      setTimeout(() => ann.show(), 500 + i * 220);
+      __annotations.push({ ann, delay: 500 + i * 220 });
     });
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => {
+      __annotations.forEach(({ ann, delay }) => setTimeout(() => ann.show(), delay));
+    });
+    // Re-render on resize so positions stay correct after layout changes.
+    let __resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(__resizeTimer);
+      __resizeTimer = setTimeout(() => __annotations.forEach(({ ann }) => { ann.hide(); ann.show(); }), 200);
+    }, { passive: true });
+
+    // Bake illustrations: every <div class="ex-img-frame" data-prompt="…"></div> gets a generated image
+    // after the page loads, sequentially, using the same OpenAI key the explain-on-select widget uses.
+    async function __bakeImages() {
+      const key = localStorage.getItem('html-explain-api-key');
+      if (!key) return;
+      const STYLE_SUFFIX = ' Style: whimsical hand-drawn editorial illustration, ink line art on warm cream paper (#FBF7F1), with soft coral (#FF8B6B), butter yellow (#FFE889), and sky blue (#A8D5E2) accents. New Yorker editorial cartoon feel — friendly, slightly silly, hand-drawn imperfect lines, generous whitespace. No text, no letters, no words anywhere in the image.';
+      const frames = Array.from(document.querySelectorAll('.ex-img-frame[data-prompt]'));
+      for (const frame of frames) {
+        if (frame.querySelector('img')) continue;
+        const prompt = (frame.dataset.prompt || '').trim();
+        if (!prompt) continue;
+        try {
+          const res = await fetch('https://api.openai.com/v1/images/generations', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'gpt-image-2',
+              prompt: prompt + STYLE_SUFFIX,
+              size: '1536x1024',
+              n: 1,
+            }),
+          });
+          if (!res.ok) {
+            const t = await res.text();
+            frame.innerHTML = '<span style="color:#E5705B;font-family:Caveat,cursive;font-size:1.1rem">image failed (' + res.status + ')</span>';
+            console.warn('ex-img failed:', t.slice(0, 300));
+            continue;
+          }
+          const data = await res.json();
+          const b64 = data && data.data && data.data[0] && data.data[0].b64_json;
+          if (!b64) { frame.innerHTML = '<span style="color:#E5705B">no image returned</span>'; continue; }
+          const img = document.createElement('img');
+          img.src = 'data:image/png;base64,' + b64;
+          img.alt = '';
+          img.loading = 'lazy';
+          frame.innerHTML = '';
+          frame.appendChild(img);
+        } catch (e) {
+          frame.innerHTML = '<span style="color:#E5705B;font-family:Caveat,cursive">image error</span>';
+          console.warn('ex-img error:', e);
+        }
+      }
+    }
+    // Fire shortly after first paint so the reader sees layout first.
+    if (document.readyState === 'complete') setTimeout(__bakeImages, 400);
+    else window.addEventListener('load', () => setTimeout(__bakeImages, 400));
   </script>
 
   <!-- ===== Explain-on-select widget (highlight any text → ✦ Explain) ===== -->

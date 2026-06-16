@@ -85,6 +85,8 @@ If a brand-new section type doesn't exist in `base.html` (e.g. a Drawflow node g
 - **Lucide icons** — `<i data-lucide="name">` auto-rendered on load
 - **Paper-grain background gradient** (coral top-left, sky top-right)
 - **Explain-on-select widget** (`#ex-menu`, `#ex-popover`, the IIFE script) — highlight → ✦ Explain
+- **Baked-image runtime** — `.ex-img-frame[data-prompt]` divs auto-fill from `gpt-image-2` after load
+- **Font-aware annotations** — rough-notation waits for `document.fonts.ready` and re-renders on resize, with `mix-blend-mode: multiply` so highlights blend with text instead of covering it
 
 ### Adding optional libraries
 
@@ -113,6 +115,37 @@ Every artifact ships with an interactive widget: the reader **highlights any tex
 - ESC / click-outside / × dismisses; popover position is viewport-clamped
 
 **Do not strip this widget when generating new artifacts.** It is part of the default reading experience. The HTML markup lives at the bottom of `<body>` (`#ex-menu`, `#ex-popover`), the CSS lives in the main `<style>` block, and the JS is an IIFE in its own `<script>` tag. Copy all three together from `base.html`.
+
+## Illustrations (baked images via gpt-image-2)
+
+The runtime ships an image generator: drop a `<figure class="ex-img">` with a `data-prompt`, and after page load the script calls OpenAI's `gpt-image-2` (with the same key the explain widget already holds) and slots the result into the frame. The reader sees a "drawing…" placeholder until it arrives.
+
+**Use illustrations the way an article would** — sometimes informative (the actual thing being explained, a process), sometimes light decoration tying to nearby context. **Never AI-bloat** with random images for the sake of it. Cap: **1-3 per artifact**, max.
+
+Pattern:
+
+```html
+<figure class="ex-img">
+  <div class="ex-img-frame" data-prompt="A short description of the scene. Subject, action, a couple of concrete visual elements. Wide composition."></div>
+  <figcaption>tiny caveat-font caption tying it to the prose</figcaption>
+</figure>
+```
+
+Prompt-writing rules (the runtime auto-appends a style suffix; you only describe the *scene*):
+
+- Describe **subject + action + 2-3 concrete props/elements**. Keep prose-light.
+- Always **wide composition**. The frame is 16:10.
+- Anchor to the surrounding paragraph: if the section talks about caches, illustrate caches — not generic "abstract data flow."
+- Don't ask for text/labels/numbers in the image (the model can't render them cleanly).
+- Don't ask for specific colors — the suffix locks the palette to cream/coral/butter/sky.
+
+Good prompt examples:
+
+- *"A whimsical filing cabinet overflowing with paper notes spilling onto the floor, a tiny stick figure sorting one into a drawer."*
+- *"A desk from above: an open laptop showing a wide rectangular document, two curved arrows leaving the screen toward thumbnail doodles of a flowchart and a chart, a steaming coffee mug."*
+- *"A paper airplane mid-flight over a winding dotted line, dropping tiny envelopes at three stops along the path."*
+
+Bad prompts: *"AI explaining things"*, *"data flowing"*, *"complex concept"* — too abstract, will produce generic slop.
 
 ## Type ramp
 
@@ -294,6 +327,93 @@ flowchart LR
   <span class="font-hand text-3xl text-coral">~</span>
   <span class="h-px flex-1 bg-cream-edge"></span>
 </div>
+```
+
+### Stat callout (big number, label)
+
+```html
+<div class="my-10 flex items-baseline gap-4 justify-center">
+  <div class="font-display text-7xl text-plum leading-none">42<span class="text-coral">%</span></div>
+  <div class="text-ink-mute max-w-xs">of queries return from cache — the rest hit Postgres.</div>
+</div>
+```
+
+### Pull quote
+
+```html
+<blockquote class="my-12 relative pl-8 pr-2 py-2 border-l-4 border-coral">
+  <span class="absolute -left-2 -top-3 font-display text-7xl text-coral leading-none select-none">“</span>
+  <p class="font-display text-2xl italic text-ink leading-snug">The unreasonable effectiveness of HTML is that it stays in the loop with you.</p>
+  <footer class="mt-2 font-hand text-coral">— the article</footer>
+</blockquote>
+```
+
+### FAQ accordion (Alpine)
+
+```html
+<section class="my-10 space-y-2" x-data="{ open: '' }">
+  <div class="border-b border-cream-edge">
+    <button class="w-full flex justify-between py-3 text-left" @click="open = open === 'a' ? '' : 'a'">
+      <span class="font-display text-xl">Why HTML and not Markdown?</span>
+      <span class="font-hand text-2xl text-coral" x-text="open === 'a' ? '–' : '+'"></span>
+    </button>
+    <p class="pb-4 text-ink-soft" x-show="open === 'a'" x-collapse>HTML carries a second axis — layout, color, interactivity — that Markdown can't.</p>
+  </div>
+  <!-- repeat per Q -->
+</section>
+```
+
+### Numbered timeline / steps
+
+```html
+<ol class="my-10 space-y-6 relative before:absolute before:left-4 before:top-2 before:bottom-2 before:w-px before:bg-cream-edge">
+  <li class="pl-12 relative">
+    <span class="absolute left-0 top-0 w-8 h-8 rounded-full bg-coral text-white font-display text-lg flex items-center justify-center">1</span>
+    <h3 class="font-display text-2xl">Capture intent</h3>
+    <p class="text-ink-soft mt-1">User types a query; the app captures it raw.</p>
+  </li>
+  <!-- repeat per step -->
+</ol>
+```
+
+### Annotated image (hotspots on a baked illustration)
+
+Combine `ex-img` with absolutely-positioned numbered markers. The illustration generates after load; the dots overlay it.
+
+```html
+<figure class="ex-img relative">
+  <div class="ex-img-frame relative" data-prompt="A simple side-view diagram of an espresso machine with three labeled chambers (don't label them)">
+    <span class="absolute z-10 top-[18%] left-[24%] w-7 h-7 rounded-full bg-coral text-white font-display flex items-center justify-center">1</span>
+    <span class="absolute z-10 top-[55%] left-[48%] w-7 h-7 rounded-full bg-coral text-white font-display flex items-center justify-center">2</span>
+    <span class="absolute z-10 top-[35%] left-[72%] w-7 h-7 rounded-full bg-coral text-white font-display flex items-center justify-center">3</span>
+  </div>
+  <figcaption>1 boiler · 2 group head · 3 portafilter</figcaption>
+</figure>
+```
+
+### Math (KaTeX — opt in)
+
+Add to `<head>` only when needed:
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+```
+
+Then write `$E = mc^2$` inline or `$$\int_0^\infty e^{-x}\,dx = 1$$` for display blocks.
+
+### Sankey (Mermaid 11)
+
+```html
+<pre class="mermaid">
+sankey-beta
+
+Source A,Stage 1,40
+Source A,Stage 2,15
+Stage 1,Final,30
+Stage 2,Final,12
+</pre>
 ```
 
 ### Code block (dark, with copy button)

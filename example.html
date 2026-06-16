@@ -369,8 +369,20 @@ flowchart LR
         }
       }
     }
-    if (document.readyState === 'complete') setTimeout(__bakeImages, 400);
-    else window.addEventListener('load', () => setTimeout(__bakeImages, 400));
+    function __ensureGeminiKey() {
+      const K = 'html-explain-gemini-key';
+      if (localStorage.getItem(K)) return;
+      const k = prompt(
+        'Paste your Google Gemini API key (starts with AIza…).\n\n' +
+        'Powers the inline explanations (highlight any text → ✦ Explain) and the baked illustrations on this page.\n\n' +
+        'Get one free at https://aistudio.google.com/apikey\n\n' +
+        'Stored only in this browser\'s localStorage. Only sent to generativelanguage.googleapis.com.'
+      );
+      if (k) localStorage.setItem(K, k.trim());
+    }
+    function __kickoff() { __ensureGeminiKey(); setTimeout(__bakeImages, 400); }
+    if (document.readyState === 'complete') __kickoff();
+    else window.addEventListener('load', __kickoff);
   </script>
 
   <!-- ===== Explain-on-select widget (highlight any text → ✦ Explain) ===== -->
@@ -527,6 +539,7 @@ Explain the phrase in 2-4 short sentences. Plain prose, no markdown, no preamble
     btn.addEventListener('click', async () => {
       const key = getKey();
       if (!key) return;
+      updateModelLabel();
       hideMenu();
 
       quote.textContent = lastText.length > 140 ? lastText.slice(0, 140) + '…' : lastText;

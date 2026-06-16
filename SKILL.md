@@ -54,22 +54,30 @@ Also fire when no phrase matches but the answer wants:
    ```
    Use a descriptive filename — e.g. `how-react-fiber-works.html`, `auth-approaches.html`.
 
-2. **Edit only the content sections** using the Edit tool (NOT Write). The placeholders in `base.html` are clearly marked with HTML comments and are the only things you should touch:
+2. **Plan the visual pieces alongside the prose.** A complete artifact has, by default:
+   - 1-3 **baked illustrations** (`<figure class="ex-img">` with `data-prompt`)
+   - **1 Lottie animation** chosen for the topic (see the "Lottie animation" section below — this is a default, not optional)
+   - 0-2 **Mermaid diagrams** if the content benefits
+   - **2-4 rough-notation** annotations on key phrases
+
+   For the Lottie, do the search + curl-verify step BEFORE writing the body. Picking it later breaks flow.
+
+3. **Edit only the content sections** using the Edit tool (NOT Write). The placeholders in `base.html` are clearly marked with HTML comments and are the only things you should touch:
    - `<title>Untitled explainer</title>` → real title
    - `<!-- Eyebrow -->` block → category label ("An explainer", "A comparison", "A spec"…)
    - `<!-- Headline -->` block → h1 + lead paragraph
    - `<!-- TL;DR card -->` block → the gist (one sentence)
-   - `<!-- Body section -->` block → replace with your real sections (multiple `<section>`s, diagrams, comparison grids, etc.)
+   - `<!-- Body section -->` block → replace with your real sections (multiple `<section>`s, diagrams, comparison grids, illustrations, the Lottie, etc.)
    - Keep the hand-drawn divider; reuse it between sections
 
    **Never** edit: the CDN includes, the `tailwind.config` script, the `<style>` block, the Mermaid init script, the rough-notation auto-wiring, the explain-on-select widget HTML/CSS/JS. Those are part of the runtime — leave them alone.
 
-3. **Open the file** so the user sees it immediately:
+4. **Open the file** so the user sees it immediately:
    ```
    open <file>.html
    ```
 
-4. **Reply in one or two sentences.** The file is the answer; don't restate it in chat.
+5. **Reply in one or two sentences.** The file is the answer; don't restate it in chat. If you skipped the Lottie, name it: "(couldn't find a fitting free Lottie for X; skipped)."
 
 If a brand-new section type doesn't exist in `base.html` (e.g. a Drawflow node graph), add it via Edit in the body — don't rewrite the file.
 
@@ -148,37 +156,52 @@ Good prompt examples:
 
 Bad prompts: *"AI explaining things"*, *"data flowing"*, *"complex concept"* — too abstract, will produce generic slop.
 
-## Lottie animations (sparingly)
+## Lottie animation (default: 1 per artifact)
 
-The runtime preloads the `<lottie-player>` web component. Drop one in for **a small visual flourish** — a loading spinner, a checkmark, a paper plane, an arrow guiding the eye — never as a centerpiece. **Cap: 1 per artifact.** They're cheap to load but expensive to overuse.
+**Every artifact should include a Lottie animation.** Not optional, not "sparingly" — a default part of the composition, like the headline or the TL;DR. The runtime preloads the `<lottie-player>` web component so there is no setup overhead. Treat picking one as a step of generation, not an afterthought.
 
-Pattern:
+**Required selection workflow** — perform this BEFORE writing the body, alongside picking baked illustrations:
+
+1. Decide the **anchor concept** the Lottie will sit beside — usually the topic itself (e.g. "duck" for DuckDB, "rocket" for a launch checklist, "binders" for filing) or a metaphor in the article (e.g. "paperplane" for sending, "stopwatch" for performance).
+2. **Find one** via one of:
+   - `WebSearch` for `free <concept> lottie animation lottiefiles lf20 json`
+   - `Bash` curl-test a handful of candidate `https://assets*.lottiefiles.com/packages/lf20_*.json` URLs you find in results
+3. **Verify before embedding** — `curl -s -o /dev/null -w "%{http_code}" --max-time 4 <url>` must return `200`. Read the `nm` (name) field of the JSON to confirm it's roughly what you expect. A broken `<lottie-player>` is worse than no Lottie.
+4. **Embed** with the pattern below.
+
+**Only skip the Lottie if**:
+- All candidate URLs you tested failed verification, AND a second search produced nothing
+- The topic is hostile to motion (a sensitive memorial, a deeply technical errata page)
+- The artifact already has 3+ heavy visual elements on the same screen and adding motion would feel busy
+
+When you skip, **say so in your reply** — "couldn't find a fitting free Lottie for X; skipped." Don't quietly omit it.
+
+### Embed pattern
 
 ```html
-<div class="my-8 flex justify-center">
+<div class="my-10 flex justify-center">
   <lottie-player
-    src="https://lottie.host/<id>/<name>.json"
+    src="https://assets*.lottiefiles.com/packages/lf20_<id>.json"
     background="transparent"
     speed="1"
-    style="width: 220px; height: 220px;"
+    style="width: 240px; height: 240px;"
     loop autoplay>
   </lottie-player>
 </div>
 ```
 
-### Finding a Lottie
+Place it near the section it relates to (just before/after a body section, or in the closing flourish above "fin"). **Never** use it as the page hero — that's the baked illustration's job.
 
-When generating an artifact, search [lottiefiles.com](https://lottiefiles.com/free-animations) for a fitting **free** animation (filter: "free"). Open it, click **Download / Lottie JSON** → copy the public `https://lottie.host/...` URL. Embed that URL in `src`.
+### Known-good URLs (verified working)
 
-If you cannot reach the web at generation time, **skip the Lottie** — do not embed an URL you didn't verify. A broken `<lottie-player>` is worse than no Lottie.
+Use these as fallbacks when search is slow or for matching common needs. Confirm with curl before embedding (CDNs do rotate):
 
-### When to use vs. when to skip
+- `https://assets1.lottiefiles.com/packages/lf20_x62chJ.json` — Paperplane
+- `https://assets10.lottiefiles.com/packages/lf20_iv4dsx3q.json` — programming (laptop / developer)
+- `https://assets3.lottiefiles.com/packages/lf20_szlepvdh.json` — Loading hand
+- `https://assets10.lottiefiles.com/packages/lf20_jbrw3hcz.json` — Successful (checkmark)
 
-- ✓ Good: a small process animation showing "data flowing through a pipeline" beside a Mermaid diagram
-- ✓ Good: a check-mark Lottie next to a "you're done!" closing section
-- ✗ Skip: as a hero (use a baked illustration via gemini-3.1-flash-image instead)
-- ✗ Skip: if it'd compete visually with an existing diagram or illustration on the same screen
-- ✗ Skip: anywhere reduced motion would be friendlier (consider `prefers-reduced-motion`)
+For topic-specific picks (duck, database, rocket, etc.), always search fresh first — a topic-fitting Lottie beats a generic fallback.
 
 ## Type ramp
 
